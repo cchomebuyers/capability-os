@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Becoming — Capability OS</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="wrap">
+    <div class="page-title">Campaign Map</div>
+    <h1>Becoming</h1>
+    <p class="sub">The road so far. The ledger places the landmarks; you write the margins (§7.3).</p>
+
+    <div class="panel">
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <input id="ann" type="text" style="flex:1;min-width:220px" class="hand field"
+               placeholder="a margin note — what this stretch of road was actually like">
+        <button class="btn" id="add">Write in the margin</button>
+        <label class="check-row" style="padding:0;margin-left:8px">
+          <input type="checkbox" id="show-life"> show memories along the road
+        </label>
+      </div>
+      <div class="result" id="result"></div>
+    </div>
+
+    <div class="road" id="road"></div>
+  </div>
+  <script src="/nav.js"></script>
+  <script src="/scrapbook.js"></script>
+  <script>
+    // Landmarks are template sentences only (§8.8). Life memories appear on
+    // the road only where the user opts in (§7.3) — the toggle, remembered.
+    const GLYPH = {
+      milestone: '◆', stage: '▲', regime_change: '≈', crossover: '⇄',
+      season: '❖', retirement: '🏆', constitution: '✦', annotation: '✎', life: '▣',
+    };
+    const showLife = document.getElementById('show-life');
+    showLife.checked = localStorage.getItem('becoming-life') === '1';
+    showLife.onchange = () => { localStorage.setItem('becoming-life', showLife.checked ? '1' : '0'); load(); };
+
+    async function load() {
+      const { events } = await (await fetch('/api/timeline')).json();
+      let items = events.map((e) => ({ ts: e.ts, kind: e.kind, text: e.template_text }));
+      if (showLife.checked) {
+        const { entries } = await (await fetch('/api/life')).json();
+        items = items.concat(entries.map((e) => ({ ts: e.ts, kind: 'life', entry: e })));
+        items.sort((a, b) => b.ts.localeCompare(a.ts));
+      }
+      const road = document.getElementById('road');
+      road.classList.toggle('empty', !items.length);
+      if (!items.length) {
+        road.innerHTML = '<p class="sub" style="text-align:center">The road appears as landmarks are reached — milestones, stage changes, your notes.</p>';
+        return;
+      }
+      let html = '';
+      let lastMonth = null;
+      let side = 0;
+      items.forEach((e, i) => {
+        const mk = monthKeyOf(e.ts);
+        if (mk !== lastMonth) {
+          html += `<div class="region"><span>${esc(monthDivider(e.ts))}</span></div>`;
+          lastMonth = mk;
+        }
+        const sideClass = side++ % 2 === 0 ? '' : 'right';
+        const kindClass = esc(e.kind);
+        let card;
+        if (e.kind === 'life') {
+          card = lifeCard(e.entry, i);
+        } else if (e.kind === 'annotation') {
+          card = `<div class="lm-card">${esc(e.text)}<span class="river-when">${esc(spelledDate(e.ts))}</span></div>`;
+        } else {
+          card = `<div class="lm-card">
+            <span class="kind-label">${esc(e.kind.replace('_', ' '))}</span>
+            <span class="text">${esc(e.text)}</span>
+            <span class="river-when num">${esc(e.ts.slice(0, 10))}</span>
+          </div>`;
+        }
+        html += `<div class="landmark ${kindClass} ${sideClass}">
+          <div class="node">${GLYPH[e.kind] ?? '·'}</div>
+          <div class="halves">${card}</div>
+        </div>`;
+      });
+      road.innerHTML = html;
+    }
+
+    document.getElementById('add').onclick = async () => {
+      const out = await (await fetch('/api/timeline/annotations', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: document.getElementById('ann').value }),
+      })).json();
+      document.getElementById('result').textContent = out.error ?? '';
+      if (!out.error) { document.getElementById('ann').value = ''; load(); }
+    };
+    load();
+  </script>
+</body>
+</html>

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Monthly Delta — Capability OS</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="wrap">
+    <div class="page-title">Before / After</div>
+    <h1>Monthly Delta</h1>
+    <p class="sub" id="months"></p>
+    <div id="delta"></div>
+  </div>
+  <script src="/nav.js"></script>
+  <script>
+    // Sentences come from evidence-slot templates on the server (§8.6) —
+    // this page only displays them.
+    const esc = (s) => String(s).replace(/[&<>"']/g, (c) => (
+      { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+    ));
+    (async () => {
+      const d = await (await fetch('/api/delta')).json();
+      document.getElementById('months').textContent = `${d.thisMonth} vs ${d.lastMonth}`;
+      document.getElementById('delta').innerHTML = d.pillars.map((p) => `
+        <div class="panel pillar ${p.pillar}" style="border-top-width:2px">
+          <div class="p-name">${esc(p.pillar)}</div>
+          <div class="vs-row" style="margin-top:10px">
+            <div class="vs-cell">
+              <div class="v-num num">${p.lastXp.toLocaleString()}</div>
+              <div class="v-sub">XP · ${esc(d.lastMonth)}</div>
+            </div>
+            <div class="vs-mid">→</div>
+            <div class="vs-cell">
+              <div class="v-num num">${p.thisXp.toLocaleString()}</div>
+              <div class="v-sub">XP · ${esc(d.thisMonth)}</div>
+            </div>
+          </div>
+          <div class="delta-sentence">${esc(p.sentence)}</div>
+        </div>`).join('')
+        + `<div class="panel"><div class="p-title">Milestones</div>
+             <span class="num">${d.milestones.thisMonth} awarded this month · ${d.milestones.lastMonth} last month</span></div>`
+        + (d.promises ? `<div class="panel"><div class="p-title">Promises</div><span>${esc(d.promises)}</span></div>` : '');
+    })();
+  </script>
+</body>
+</html>

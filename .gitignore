@@ -1,0 +1,12 @@
+node_modules/
+
+# Personal data - never publish. The engine is the product; the data is mine.
+data/*.db
+data/*.db-shm
+data/*.db-wal
+vault/
+evidence/
+config.json
+
+# Screenshots of my own dashboard contain personal data
+scripts/shots/

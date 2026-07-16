@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Outcomes — Capability OS</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="wrap">
+    <div class="page-title">Scoreboard</div>
+    <h1>Outcomes</h1>
+    <p class="sub">Recorded, never earned (§2.5). No XP exists on this page.</p>
+
+    <div class="scoreboard" id="scoreboard"></div>
+
+    <div class="panel">
+      <div class="p-title">Pin a win — the only manual entry point in the app</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <input id="kind" type="text" placeholder="kind (revenue, deal, site sold, PR…)" style="flex:1;min-width:160px" class="field">
+        <input id="value" type="number" step="any" placeholder="value (optional)" style="width:150px" class="field">
+        <input id="note" type="text" placeholder="note" style="flex:2;min-width:180px" class="field">
+        <button class="btn primary" id="add">Pin it</button>
+      </div>
+      <div class="result" id="result"></div>
+    </div>
+
+    <h2 class="sec">Tickets</h2>
+    <div id="rows"></div>
+  </div>
+  <script src="/nav.js"></script>
+  <script>
+    const esc = (s) => String(s).replace(/[&<>"']/g, (c) => (
+      { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+    ));
+    async function load() {
+      const { rows, counters } = await (await fetch('/api/outcomes')).json();
+      document.getElementById('scoreboard').innerHTML = counters.length
+        ? counters.map((c) => `
+          <div class="score-cell">
+            <div class="s-label">${esc(c.kind)}</div>
+            <div class="s-digits">${c.n.toLocaleString()}</div>
+            ${c.total ? `<div class="s-sub num">${Number(c.total).toLocaleString()} total value</div>` : ''}
+          </div>`).join('')
+        : '<div class="scoreboard-empty">The board lights up when the first result lands — deals close, revenue arrives, the CRM feeds it automatically.</div>';
+      document.getElementById('rows').innerHTML = rows.length
+        ? rows.map((r) => `
+          <div class="ticket">
+            <span class="tk-kind">${esc(r.kind)}</span>
+            <span class="num">${esc(r.ts.slice(0, 10))}</span>
+            <span>${esc(r.note ?? '')}</span>
+            <span class="chip">${esc(r.source)}</span>
+            ${r.value != null ? `<span class="tk-val num">${Number(r.value).toLocaleString()}</span>` : ''}
+          </div>`).join('')
+        : '<p class="sub">Every win gets a ticket. None yet — the first one is the one that matters.</p>';
+    }
+    document.getElementById('add').onclick = async () => {
+      const res = await fetch('/api/outcomes', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          kind: document.getElementById('kind').value,
+          value: document.getElementById('value').value ? Number(document.getElementById('value').value) : null,
+          note: document.getElementById('note').value,
+        }),
+      });
+      const out = await res.json();
+      document.getElementById('result').textContent = out.error ?? '';
+      if (!out.error) { for (const id of ['kind', 'value', 'note']) document.getElementById(id).value = ''; load(); }
+    };
+    load();
+  </script>
+</body>
+</html>

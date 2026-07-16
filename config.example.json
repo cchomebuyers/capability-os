@@ -1,0 +1,16 @@
+{
+  "timezone": "America/Toronto",
+  "repos": ["/path/to/a/git/repo/you/want/scored"],
+  "aiSkillGlobs": ["skills/**", "prompts/**", ".claude/**"],
+  "vaultPath": "./vault",
+  "photoInbox": "./evidence/photos",
+  "crmDbPath": "/path/to/an/optional/sqlite.db",
+  "crmMap": [
+    { "table": "emails", "skill": "outreach", "tsColumn": "created_at", "where": "direction = 'out'" },
+    { "table": "activities", "skill": "outreach", "tsColumn": "created_at", "where": "type IN ('call','sms','email','outreach')" }
+  ],
+  "crmOutcomes": [
+    { "table": "deals", "kind": "deal", "tsColumn": "created_at", "valueColumn": "fee", "noteColumn": "stage" }
+  ],
+  "port": 4180
+}

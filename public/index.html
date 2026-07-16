@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Capability OS</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="wrap">
+    <header class="hero">
+      <div id="identity-slot"></div>
+      <div class="hero-meta" id="hero-meta"></div>
+    </header>
+
+    <!-- The sheet: three scored pillars (§2.1). Character/Life/Outcomes are
+         not pillars — audited, lived, recorded; never scored (§2.3–2.5). -->
+    <div class="sheet" id="sheet"></div>
+
+    <!-- Today's votes: a pillar with no votes today renders nothing (§8.10). -->
+    <div class="feed" id="votes"></div>
+
+    <h2 class="sec">Ledgers</h2>
+    <div class="cards" id="cards"></div>
+  </div>
+
+  <footer class="ticker">
+    <span id="ticker-text"></span>
+    <span class="spacer"></span>
+    <button class="btn small" id="write-btn">Write</button>
+    <button class="btn small" id="rescan-btn">Rescan</button>
+  </footer>
+
+  <dialog id="composer">
+    <h3>New vault entry</h3>
+    <form id="composer-form" method="dialog">
+      <div class="field">
+        <label for="c-type">Type</label>
+        <select id="c-type">
+          <option value="note">note</option>
+          <option value="reflection">reflection</option>
+          <option value="model">mental model</option>
+          <option value="applied">applied knowledge</option>
+          <option value="writing">writing</option>
+          <option value="contribution">contribution</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="c-title">Title (optional — becomes the filename)</label>
+        <input id="c-title" type="text" maxlength="80">
+      </div>
+      <div class="field" id="f-applied" hidden>
+        <label for="c-applied">Applied — one real use (required for a model)</label>
+        <input id="c-applied" type="text">
+      </div>
+      <div class="field" id="f-status" hidden>
+        <label for="c-status">Status — only final writing scores</label>
+        <select id="c-status"><option value="draft">draft</option><option value="final">final</option></select>
+      </div>
+      <div class="field" id="f-skill" hidden>
+        <label for="c-skill">Skill this contribution belongs to</label>
+        <select id="c-skill"></select>
+      </div>
+      <div class="field" id="f-evidence" hidden>
+        <label for="c-evidence">Evidence — link or description</label>
+        <input id="c-evidence" type="text">
+      </div>
+      <div class="field">
+        <label for="c-body">Body</label>
+        <textarea id="c-body"></textarea>
+        <div class="hint" id="char-count">0 chars — the adapter scores files of 200+ chars</div>
+      </div>
+      <div class="result" id="c-result"></div>
+      <div class="dialog-actions">
+        <button class="btn" type="button" id="c-cancel">Close</button>
+        <button class="btn primary" type="submit">Save to vault</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="session-dialog">
+    <h3>Log a session — photo evidence</h3>
+    <p class="hint" style="margin-top:0">A session counts when a photo verifies it: EXIF date, no reuse, one per skill per day (§4.2).</p>
+    <div class="field">
+      <label for="s-file">Photo from the session</label>
+      <input id="s-file" type="file" accept="image/*">
+    </div>
+    <div class="field">
+      <label>Which was it?</label>
+      <div class="choice-row" id="s-skills">
+        <button class="btn" data-skill="strength">Strength</button>
+        <button class="btn" data-skill="cardio">Cardio</button>
+        <button class="btn" data-skill="mobility">Mobility</button>
+        <button class="btn" data-skill="sport">Sport</button>
+      </div>
+    </div>
+    <div id="s-pending"></div>
+    <div class="result" id="s-result"></div>
+    <div class="dialog-actions">
+      <button class="btn" type="button" id="s-cancel">Close</button>
+      <button class="btn primary" type="button" id="s-upload">Verify &amp; log</button>
+    </div>
+  </dialog>
+
+  <script src="/nav.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

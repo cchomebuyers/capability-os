@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Life — Capability OS</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="wrap">
+    <div class="page-title">Memory Journal</div>
+    <h1>Life</h1>
+    <p class="sub">A scrapbook, not a scoreboard. Nothing here is counted.</p>
+
+    <div class="panel">
+      <div class="life-composer">
+        <label class="photo-pick" id="photo-pick" title="Add a photo (optional)">+
+          <input id="photo" type="file" accept="image/*" hidden>
+        </label>
+        <select id="cat" style="flex:0 0 140px" class="field"></select>
+        <input id="note" type="text" style="flex:1;min-width:200px" placeholder="one line — what happened" maxlength="200">
+        <button class="btn primary" id="add">Press it in</button>
+      </div>
+      <div class="result" id="result"></div>
+    </div>
+
+    <div class="desk"><div class="wall" id="wall"></div></div>
+  </div>
+  <script src="/nav.js"></script>
+  <script src="/scrapbook.js"></script>
+  <script>
+    // Zero numerals render on this screen (§5) — scrapbook.js spells dates.
+    // No counts, no aggregates, ever (§8.3).
+    let photoFile = null;
+    const pick = document.getElementById('photo-pick');
+    const photoInput = document.getElementById('photo');
+    pick.onclick = () => photoInput.click();
+    photoInput.onchange = () => {
+      photoFile = photoInput.files[0] ?? null;
+      pick.innerHTML = photoFile
+        ? `<img src="${URL.createObjectURL(photoFile)}" alt="chosen photo">`
+        : '+';
+      pick.append(photoInput);
+    };
+
+    async function load() {
+      const { entries, categories } = await (await fetch('/api/life')).json();
+      const cat = document.getElementById('cat');
+      if (!cat.options.length) cat.innerHTML = categories.map((c) => `<option>${esc(c)}</option>`).join('');
+      const wall = document.getElementById('wall');
+      if (!entries.length) {
+        wall.innerHTML = `<div class="album-empty">This page is blank.<br>The first photograph goes here.</div>`;
+        return;
+      }
+      let html = '';
+      let lastMonth = null;
+      entries.forEach((e, i) => {
+        const mk = monthKeyOf(e.ts);
+        if (mk !== lastMonth) {
+          html += `<div class="album-divider">${esc(monthDivider(e.ts))}</div>`;
+          lastMonth = mk;
+        }
+        html += lifeCard(e, i);
+      });
+      wall.innerHTML = html;
+    }
+
+    document.getElementById('add').onclick = async () => {
+      const result = document.getElementById('result');
+      let photo_path = null;
+      if (photoFile) {
+        const up = await (await fetch(`/api/life/photo?name=${encodeURIComponent(photoFile.name)}`, {
+          method: 'POST', body: photoFile,
+        })).json();
+        if (up.error) { result.textContent = up.error; result.classList.add('err'); return; }
+        photo_path = up.photo_path;
+      }
+      const out = await (await fetch('/api/life', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          category: document.getElementById('cat').value,
+          note: document.getElementById('note').value,
+          photo_path,
+        }),
+      })).json();
+      result.classList.toggle('err', !!out.error);
+      result.textContent = out.error ?? '';
+      if (!out.error) {
+        document.getElementById('note').value = '';
+        photoFile = null;
+        pick.innerHTML = '+';
+        pick.append(photoInput);
+        load();
+      }
+    };
+    load();
+  </script>
+</body>
+</html>

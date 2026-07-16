@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Drift Review — Capability OS</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="wrap">
+    <h1>Drift Review</h1>
+    <p class="sub">Juxtaposition, not judgment (§7.7). The system displays; you answer.</p>
+    <div id="content"></div>
+  </div>
+  <script src="/nav.js"></script>
+  <script>
+    // Hard rules (§8.13): no alignment verdicts, no flags, no good/bad
+    // coloring. Two panes and one question, answered in the user's words.
+    const esc = (s) => String(s).replace(/[&<>"']/g, (c) => (
+      { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+    ));
+    (async () => {
+      const { window: w, data } = await (await fetch('/api/drift')).json();
+      const root = document.getElementById('content');
+      if (!w.open) {
+        root.innerHTML = `<div class="panel"><p class="sub" style="margin:0">The drift review opens in the season-close window — ${w.daysUntilSeasonClose} days from now.</p></div>`;
+        return;
+      }
+      const c = data.constitution;
+      root.innerHTML = `
+        <div class="two-pane">
+          <div class="panel"><div class="p-title">The constitution, verbatim</div>
+            ${c ? ['q_become', 'q_why', 'q_life', 'q_principles'].map((k) => c[k] ? `<p>${esc(c[k])}</p>` : '').join('')
+                : '<p class="sub" style="margin:0">No constitution version exists yet — write one on the North Star page first.</p>'}
+          </div>
+          <div class="panel"><div class="p-title">The season's evidence</div>
+            ${data.voteShare.map((v) => `<div class="vote-row"><span>${esc(v.name)}</span><span class="xp num">${v.share}% of votes</span></div>`).join('')}
+            <p class="sub" style="margin-top:10px">Life categories present: ${data.lifeCategoriesPresent.map(esc).join(', ') || 'none'}</p>
+            <p class="sub">Absent: ${data.lifeCategoriesAbsent.map(esc).join(', ')}</p>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="field"><label>Does this match?</label><textarea id="answer" style="min-height:90px"></textarea></div>
+          <button class="btn primary" id="save">Record answer</button>
+          <div class="result" id="result"></div>
+        </div>
+        <p class="small-print">This review can only see measured drift; drift that leaves no evidence will not appear here.</p>`;
+      document.getElementById('save').onclick = async () => {
+        const res = await fetch('/api/drift', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ answer: document.getElementById('answer').value }),
+        });
+        const out = await res.json();
+        document.getElementById('result').textContent = out.error ?? 'Recorded — added to the Becoming timeline.';
+      };
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Record — Capability OS</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="wrap">
+    <div class="page-title">Trophy Cabinet</div>
+    <h1>Record</h1>
+    <p class="sub">Skills end here by graduating, not by failing (§7.6). The stage picks the metal.</p>
+
+    <div class="cabinet" id="cabinet"></div>
+
+    <div class="panel">
+      <div class="p-title">Retire a skill</div>
+      <p class="sub" style="margin:0 0 8px">Freezes its level, stage, and volume permanently; every piece of evidence stays. Reactivation resumes the level; momentum restarts at 1.00x.</p>
+      <div style="display:flex;gap:8px">
+        <select id="skill-sel" style="flex:1" class="field"></select>
+        <button class="btn" id="retire">Retire</button>
+      </div>
+      <div class="result" id="result"></div>
+    </div>
+  </div>
+  <script src="/nav.js"></script>
+  <script>
+    const esc = (s) => String(s).replace(/[&<>"']/g, (c) => (
+      { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+    ));
+    const METAL = {
+      Novice: '#6b7280', Apprentice: '#7c8794', Practitioner: '#a16207',
+      Craftsman: '#b45309', Professional: '#94a3b8', Expert: '#c0c0c0',
+      Master: '#d4af37', Teacher: '#7c3aed', Steward: '#16a34a',
+    };
+    const trophy = (s) => `
+      <div class="trophy" style="--metal:${METAL[s.stage] ?? '#8a6d1d'}">
+        <div class="crest"><span>${esc(s.name[0])}</span></div>
+        <div class="t-name">${esc(s.name)}</div>
+        <div class="t-stage">${esc(s.stage)} · level ${s.level}</div>
+        <div class="plaque">${s.volume.toLocaleString()} lifetime ${esc(s.unit)}${s.volume === 1 ? '' : 's'}</div>
+        <div class="t-act"><button class="btn small" data-react="${esc(s.id)}">Reactivate</button></div>
+      </div>`;
+
+    async function load() {
+      const state = await (await fetch('/api/state')).json();
+      const sel = document.getElementById('skill-sel');
+      sel.innerHTML = state.skills.filter((s) => s.status === 'active')
+        .map((s) => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');
+      const retired = state.skills.filter((s) => s.status === 'retired');
+      const cab = document.getElementById('cabinet');
+
+      // Shelves of four; the last shelf always shows lit empty space.
+      const shelves = [];
+      for (let i = 0; i < retired.length; i += 4) shelves.push(retired.slice(i, i + 4));
+      let html = shelves.map((row) => `<div class="cab-shelf">${row.map(trophy).join('')}</div>`).join('');
+      html += `<div class="cab-shelf"><div class="shelf-note">${retired.length ? 'room for what comes next' : 'The cabinet is lit and waiting. Skills earn their place by ending well.'}</div></div>`;
+      cab.innerHTML = html;
+
+      cab.onclick = async (e) => {
+        const btn = e.target.closest('button[data-react]');
+        if (!btn) return;
+        await fetch(`/api/skill/${btn.dataset.react}/reactivate`, { method: 'POST' });
+        load();
+      };
+    }
+    document.getElementById('retire').onclick = async () => {
+      const id = document.getElementById('skill-sel').value;
+      const out = await (await fetch(`/api/skill/${id}/retire`, { method: 'POST' })).json();
+      document.getElementById('result').textContent = out.error ?? '';
+      if (!out.error) load();
+    };
+    load();
+  </script>
+</body>
+</html>

@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>North Star — Capability OS</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="wrap">
+    <div class="page-title">Prime Directive</div>
+    <h1>North Star</h1>
+    <p class="sub">An anchor, not a widget (§7.2). Every edit is a new version; nothing is ever overwritten.</p>
+
+    <div id="current"></div>
+
+    <div class="editions" id="editions"></div>
+    <div id="edition-view"></div>
+
+    <button class="btn" id="edit-toggle">Write a new version</button>
+    <div class="panel" id="editor" hidden style="margin-top:12px">
+      <div class="field"><label>Who am I trying to become?</label><textarea id="q_become" style="min-height:70px"></textarea></div>
+      <div class="field"><label>Why does capability matter?</label><textarea id="q_why" style="min-height:70px"></textarea></div>
+      <div class="field"><label>What kind of life am I building?</label><textarea id="q_life" style="min-height:70px"></textarea></div>
+      <div class="field"><label>Which principles don't change even when goals do?</label><textarea id="q_principles" style="min-height:70px"></textarea></div>
+      <button class="btn primary" id="save">Record version</button>
+      <div class="result" id="result"></div>
+    </div>
+  </div>
+  <script src="/nav.js"></script>
+  <script src="/scrapbook.js"></script>
+  <script>
+    const QUESTIONS = [
+      ['q_become', 'Become'],
+      ['q_why', 'Why'],
+      ['q_life', 'The Life'],
+      ['q_principles', 'Principles'],
+    ];
+    let versions = [];
+
+    const hud = (v) => `
+      <div class="hud">
+        <div class="stars"></div>
+        <div class="compass">✦</div>
+        ${QUESTIONS.map(([k, label]) => v[k] ? `
+          <div class="m-q">${esc(label)}</div>
+          <div class="m-a">${esc(v[k])}</div>` : '').join('')}
+        <div class="m-seal">version ${v.id} · sealed ${esc(spelledDate(v.ts))}, ${esc(yearWords(new Date(v.ts).getFullYear()))}</div>
+      </div>`;
+
+    async function load() {
+      versions = (await (await fetch('/api/constitution')).json()).versions;
+      document.getElementById('current').innerHTML = versions.length
+        ? hud(versions[0])
+        : `<div class="hud blank"><div class="stars"></div><div class="compass">✦</div>
+           Unwritten.<br>Four questions are waiting for your hand.</div>`;
+      document.getElementById('editions').innerHTML = versions.slice(1)
+        .map((v) => `<button class="edition" data-v="${v.id}">Version ${v.id} · ${esc(v.ts.slice(0, 10))}</button>`).join('');
+      document.getElementById('edition-view').innerHTML = '';
+      if (versions.length) {
+        for (const [k] of QUESTIONS) document.getElementById(k).value = versions[0][k] ?? '';
+      }
+    }
+
+    document.getElementById('editions').onclick = (e) => {
+      const btn = e.target.closest('.edition');
+      if (!btn) return;
+      const v = versions.find((x) => x.id === Number(btn.dataset.v));
+      const open = btn.classList.toggle('open');
+      for (const b of document.querySelectorAll('.edition')) if (b !== btn) b.classList.remove('open');
+      document.getElementById('edition-view').innerHTML = open ? hud(v) : '';
+    };
+
+    document.getElementById('edit-toggle').onclick = () => {
+      document.getElementById('editor').hidden = !document.getElementById('editor').hidden;
+    };
+
+    document.getElementById('save').onclick = async () => {
+      const body = {};
+      for (const [k] of QUESTIONS) body[k] = document.getElementById(k).value;
+      await fetch('/api/constitution', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+      });
+      document.getElementById('editor').hidden = true;
+      load();
+    };
+    load();
+  </script>
+</body>
+</html>
